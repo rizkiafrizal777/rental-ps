@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEONPLAY - Register</title>
+    <meta name="description" content="Create a NEONPLAY account to start reserving PlayStation rental slots instantly.">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav>
+        <a href="../index.html" class="brand">NEON<span class="highlight">PLAY</span></a>
+        <ul>
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="login.html" class="btn btn-secondary" style="padding: 0.5rem 1rem; width: auto; font-size: 0.8rem;">Login</a></li>
+        </ul>
+    </nav>
+
+    <div class="container" style="margin-top: 3rem; margin-bottom: 3rem;">
+        <div class="auth-container">
+            <h2>REGISTER</h2>
+            <div id="errorMsg" class="error-msg d-none"></div>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="Enter your full name" required autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="Enter your email" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Create a password (min 6 chars)" required autocomplete="new-password" minlength="6">
+                </div>
+                <button type="submit" class="btn">Register</button>
+            </form>
+            <p class="text-center mt-1" style="color: var(--text-muted); font-size: 0.9rem;">
+                Already have an account? <a href="login.html" style="color: var(--primary-color); text-decoration: none; font-weight: 500;">Login here</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        if (auth.isAuthenticated()) {
+            window.location.href = 'dashboard.html';
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMsg');
+
+            try {
+                errorMsg.classList.add('d-none');
+                await auth.register(name, email, password);
+                window.location.href = 'dashboard.html';
+            } catch (error) {
+                errorMsg.textContent = error.message;
+                errorMsg.classList.remove('d-none');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEONPLAY - Premium PS Rental & Esports Lounge</title>
+    <meta name="description" content="Book high-performance PlayStation 5 and PlayStation 4 gaming sessions at the ultimate esports lounge. Modern recliners, next-gen consoles, and multiplayer gaming setup.">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <a href="#" class="brand">NEON<span class="highlight">PLAY</span></a>
+        <ul id="navMenu">
+            <li><a href="#" class="active">Home</a></li>
+            <li><a href="#consoles">Consoles</a></li>
+            <li><a href="#rooms">Rooms</a></li>
+            <li id="dashboardNav" class="d-none"><a href="pages/dashboard.html">Dashboard</a></li>
+            <li id="loginNav"><a href="pages/login.html" class="btn btn-secondary" style="padding: 0.5rem 1rem; width: auto; font-size: 0.8rem;">Login</a></li>
+            <li id="logoutNav" class="d-none"><a href="#" onclick="logoutUser(event)" class="btn btn-secondary" style="padding: 0.5rem 1rem; width: auto; font-size: 0.8rem;">Logout</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <h1>NEXT-GEN <span class="glow-text">PLAYSTATION</span> LOUNGE</h1>
+            <p>Experience gaming like never before in our premium esports lounge. Top-tier consoles, high-speed 120Hz displays, premium recliners, and an ultimate multiplayer atmosphere.</p>
+            <div class="hero-btns">
+                <a href="#rooms" id="heroCta" class="btn">BOOK A SESSION</a>
+                <a href="#consoles" class="btn btn-secondary">EXPLORE GEAR</a>
+            </div>
+        </section>
+
+        <!-- Consoles Section -->
+        <section id="consoles" class="container features-section">
+            <h2 class="section-title">OUR <span>PLATFORMS</span></h2>
+            <div class="feature-cards">
+                <div class="feature-card">
+                    <span class="icon">🎮</span>
+                    <h3>PlayStation 5 VIP</h3>
+                    <p>Experience gaming on large 4K screens with Dolby Atmos surround sound, PS VR2 options, and premium leather recliners for full immersion.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">⚡</span>
+                    <h3>PlayStation 5 Pro</h3>
+                    <p>Designed for competitive gaming. Enjoy high refresh rates up to 120Hz on pro esports monitors with dual controller configurations.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="icon">🔥</span>
+                    <h3>PlayStation 4 Standard</h3>
+                    <p>Classic couch co-op gaming. Dive into massive multiplayer libraries with friends on comfortable setups at friendly prices.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rooms Discovery Section -->
+        <section id="rooms" class="container">
+            <h2 class="section-title">DISCOVER <span>ROOMS</span></h2>
+            <div id="roomsGrid" class="rooms-grid">
+                <p class="text-center" style="grid-column: 1/-1; color: var(--text-muted);">Loading rooms...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-brand">NEON<span>PLAY</span></div>
+        <p>&copy; 2026 NEONPLAY Esports Lounge. All rights reserved.</p>
+        <p style="font-size: 0.75rem; margin-top: 0.5rem; color: rgba(255,255,255,0.2);">Designed for the ultimate gaming experience.</p>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const userStr = localStorage.getItem('user');
+            const loginNav = document.getElementById('loginNav');
+            const dashboardNav = document.getElementById('dashboardNav');
+            const logoutNav = document.getElementById('logoutNav');
+            const heroCta = document.getElementById('heroCta');
+
+            let user = null;
+            if (token && userStr) {
+                user = JSON.parse(userStr);
+                // User is authenticated
+                dashboardNav.classList.remove('d-none');
+                logoutNav.classList.remove('d-none');
+                loginNav.classList.add('d-none');
+                
+                // Adjust Hero CTA & Dashboard link for Admin vs User
+                if (user.role === 'admin') {
+                    heroCta.href = 'pages/admin.html';
+                    heroCta.textContent = 'ADMIN PANEL';
+                    dashboardNav.firstElementChild.href = 'pages/admin.html';
+                    dashboardNav.firstElementChild.textContent = 'Admin';
+                } else {
+                    heroCta.href = 'pages/dashboard.html';
+                    heroCta.textContent = 'GO TO DASHBOARD';
+                }
+            } else {
+                // User is not authenticated
+                loginNav.classList.remove('d-none');
+                dashboardNav.classList.add('d-none');
+                logoutNav.classList.add('d-none');
+                heroCta.href = 'pages/login.html';
+                heroCta.textContent = 'BOOK A SESSION';
+            }
+
+            loadLandingRooms(token, user);
+        });
+
+        async function loadLandingRooms(token, user) {
+            const grid = document.getElementById('roomsGrid');
+            try {
+                const rooms = await api.get('/rooms');
+                if (rooms.length === 0) {
+                    grid.innerHTML = '<p class="text-center" style="grid-column: 1/-1; color: var(--text-muted);">No rooms are registered yet.</p>';
+                    return;
+                }
+
+                grid.innerHTML = '';
+                rooms.forEach(room => {
+                    const card = document.createElement('div');
+                    card.className = 'room-card';
+                    
+                    const isAvailable = room.status === 'available';
+                    const badgeClass = room.status === 'maintenance' ? 'maintenance' : (isAvailable ? 'available' : 'booked');
+                    
+                    let buttonHtml = '';
+                    if (isAvailable) {
+                        if (token) {
+                            if (user && user.role === 'admin') {
+                                buttonHtml = `<a href="pages/admin.html" class="btn">MANAGE ROOM</a>`;
+                            } else {
+                                buttonHtml = `<a href="pages/booking.html?id=${room.id}" class="btn">BOOK NOW</a>`;
+                            }
+                        } else {
+                            buttonHtml = `<a href="pages/login.html" class="btn">LOGIN TO BOOK</a>`;
+                        }
+                    } else {
+                        buttonHtml = `<button class="btn" disabled>${room.status.toUpperCase()}</button>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="room-img">${room.console_type}</div>
+                        <div class="room-info">
+                            <h3 class="room-title">${room.room_name}</h3>
+                            <div class="room-details">
+                                <span class="price">Rp ${Number(room.price_per_hour).toLocaleString('id-ID')} <span style="font-size:0.75rem; color:var(--text-muted);">/ hr</span></span>
+                                <span class="badge ${badgeClass}">${room.status.toUpperCase()}</span>
+                            </div>
+                            ${buttonHtml}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error(error);
+                grid.innerHTML = `<p class="error-msg" style="grid-column: 1/-1;">Failed to load rooms: ${error.message}</p>`;
+            }
+        }
+
+        function logoutUser(e) {
+            e.preventDefault();
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

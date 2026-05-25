@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEONPLAY - Book Room</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav>
+        <a href="../index.html" class="brand">NEON<span class="highlight">PLAY</span></a>
+        <ul id="navMenu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+        </ul>
+    </nav>
+
+    <div class="container" style="max-width: 650px; margin-top: 3rem; margin-bottom: 4rem;">
+        <div class="auth-container" style="max-width: 100%; margin: 0; padding: 2.5rem 2rem;">
+            <h2 style="text-align: left; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                RESERVE <span style="color: var(--primary-color); text-shadow: var(--primary-glow);">ROOM</span>
+            </h2>
+            
+            <div id="roomDetails" style="margin-bottom: 2rem; padding: 1.25rem; background: rgba(8, 8, 12, 0.4); border-radius: 8px; border: 1px solid var(--border-color);">
+                <h3 id="roomName" style="font-family: var(--font-display); font-size: 1.3rem; color: var(--text-main); margin-bottom: 0.5rem;">Loading Room...</h3>
+                <div style="display: flex; justify-content: space-between; font-size: 0.95rem; color: var(--text-muted); flex-wrap: wrap; gap: 0.5rem;">
+                    <span>Console: <strong id="consoleType" style="color: var(--primary-color);"></strong></span>
+                    <span>Rate: <strong style="color: var(--primary-color);">Rp <span id="roomPrice"></span> / hr</strong></span>
+                </div>
+            </div>
+            
+            <div id="errorMsg" class="error-msg d-none"></div>
+            <div id="successMsg" class="success-msg d-none">Booking successful! Syncing session and redirecting...</div>
+            
+            <form id="bookingForm" class="d-none">
+                <div class="form-group">
+                    <label for="bookingDate">Reservation Date</label>
+                    <input type="date" id="bookingDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="startTime">Start Time</label>
+                    <input type="time" id="startTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="duration">Duration (Hours)</label>
+                    <input type="number" id="duration" min="1" max="12" value="1" required>
+                </div>
+                
+                <div style="margin: 2rem 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; text-align: right; border-top: 1px dashed var(--border-color); padding-top: 1.25rem;">
+                    ESTIMATED TOTAL: <span style="color: var(--primary-color); text-shadow: var(--primary-glow);">Rp <span id="totalPrice">0</span></span>
+                </div>
+                
+                <p style="margin-bottom: 2rem; font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+                    * Payment will be processed at the venue. Currently accepting Cash and QRIS.
+                </p>
+                
+                <div style="display: flex; gap: 1.25rem; flex-wrap: wrap;">
+                    <a href="dashboard.html" class="btn btn-secondary" style="flex: 1; min-width: 120px; text-align: center; line-height: 1.5;">CANCEL</a>
+                    <button type="submit" class="btn" style="flex: 2; min-width: 180px;">CONFIRM RESERVATION</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!auth.isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('id');
+            
+            if (!roomId) {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            let pricePerHour = 0;
+
+            try {
+                const room = await api.get(`/rooms/${roomId}`);
+                document.getElementById('roomName').textContent = room.room_name.toUpperCase();
+                document.getElementById('consoleType').textContent = room.console_type;
+                document.getElementById('roomPrice').textContent = Number(room.price_per_hour).toLocaleString('id-ID');
+                pricePerHour = Number(room.price_per_hour);
+                
+                // Set min date to today
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('bookingDate').min = today;
+                document.getElementById('bookingDate').value = today;
+                
+                // Set default time to current hour
+                const now = new Date();
+                const currentHour = String(now.getHours()).padStart(2, '0');
+                const currentMinutes = String(now.getMinutes()).padStart(2, '0');
+                document.getElementById('startTime').value = `${currentHour}:${currentMinutes}`;
+                
+                document.getElementById('bookingForm').classList.remove('d-none');
+                updateTotal();
+            } catch (error) {
+                document.getElementById('errorMsg').textContent = 'Failed to load room details.';
+                document.getElementById('errorMsg').classList.remove('d-none');
+            }
+
+            const durationInput = document.getElementById('duration');
+            durationInput.addEventListener('input', updateTotal);
+            
+            function updateTotal() {
+                const dur = parseInt(durationInput.value) || 0;
+                const total = dur * pricePerHour;
+                document.getElementById('totalPrice').textContent = total.toLocaleString('id-ID');
+            }
+
+            document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const date = document.getElementById('bookingDate').value;
+                const time = document.getElementById('startTime').value;
+                const dur = parseInt(durationInput.value);
+                
+                const payload = {
+                    room_id: roomId,
+                    booking_date: date,
+                    start_time: time,
+                    duration: dur,
+                    total_price: dur * pricePerHour
+                };
+
+                try {
+                    await api.post('/bookings', payload);
+                    document.getElementById('bookingForm').classList.add('d-none');
+                    document.getElementById('successMsg').classList.remove('d-none');
+                    document.getElementById('errorMsg').classList.add('d-none');
+                    
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                } catch (error) {
+                    document.getElementById('errorMsg').textContent = error.message;
+                    document.getElementById('errorMsg').classList.remove('d-none');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
