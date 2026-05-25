@@ -21,10 +21,36 @@ const Room = {
   },
 
   update: async (id, roomData) => {
-    const { room_name, console_type, price_per_hour, image, status } = roomData;
+    const fields = [];
+    const values = [];
+    
+    if (roomData.room_name !== undefined) {
+      fields.push('room_name = ?');
+      values.push(roomData.room_name);
+    }
+    if (roomData.console_type !== undefined) {
+      fields.push('console_type = ?');
+      values.push(roomData.console_type);
+    }
+    if (roomData.price_per_hour !== undefined) {
+      fields.push('price_per_hour = ?');
+      values.push(roomData.price_per_hour);
+    }
+    if (roomData.image !== undefined) {
+      fields.push('image = ?');
+      values.push(roomData.image);
+    }
+    if (roomData.status !== undefined) {
+      fields.push('status = ?');
+      values.push(roomData.status);
+    }
+    
+    if (fields.length === 0) return 0;
+    
+    values.push(id);
     const [result] = await db.query(
-      'UPDATE rooms SET room_name = ?, console_type = ?, price_per_hour = ?, image = ?, status = ? WHERE id = ?',
-      [room_name, console_type, price_per_hour, image, status, id]
+      `UPDATE rooms SET ${fields.join(', ')} WHERE id = ?`,
+      values
     );
     return result.affectedRows;
   },
